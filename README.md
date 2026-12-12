@@ -1,3 +1,4 @@
+# Aria: AI Voice Customer Support Agent 
 
 A browser-based voice customer support agent. Open the page, click **Start call**, and talk to Aria.
 She answers brand and policy questions and looks up live order details with a tool call.
@@ -49,7 +50,7 @@ Needs Python 3.10+ and Node 18+.
 
 - "Where is my order ORD-101?" (order lookup)
 - "I bought ORD-102 and opened it, can I return it?" (outside the 7-day return window)
-- "Cancel ORD-103" works, "Cancel ORD-101" does not (only while Processing)
+- "ORD-103 is eligible for cancellation; ORD-101 is not" (only while Processing)
 - "Can you book me a flight to Goa?" (out of scope)
 - "Check order ORD-999" (order not found)
 
@@ -64,24 +65,13 @@ Needs Python 3.10+ and Node 18+.
 
 Push to GitHub, import the repo in Vercel (framework preset: Other), and add the three environment variables above. `vercel.json` handles the build and routes `/api/*` to the Flask function.
 
-## Tell Us How You Think
+## Challenges
+Making the voice loop reliable: speech recognition could mishear
+order IDs, and some Gemini models were retired or busy. I added
+model fallbacks with one retry and prompted the agent to ask the
+customer to repeat or verify unclear details.
 
-### 1. Why did you choose this architecture and stack?
-
-I wanted a voice agent that works well and is easy to deploy and explain. The frontend is React (Vite) and the backend is Flask, because I could build and debug them fastest. The browser handles speech, using Chrome/Edge speech recognition to listen and speech synthesis to talk. Flask sends the conversation to Gemini, which decides when to call `get_order_details`. Both parts run on Vercel, so evaluators get one link and no sleeping server. Rules like `cancellable` are calculated in the tool, not by the LLM, and the brand policies are in the system prompt, so Aria does not just agree with the customer.
-
-### 2. What was the most difficult part, and how did you solve it?
-
-Making the voice loop reliable. Browser speech recognition sometimes gives half sentences or mishears things like "order 101", and some Gemini models were retired (404) or busy (503). I added model fallbacks with one retry, so one bad model does not end the call. I also tuned the prompt so Aria reads order IDs slowly, asks the customer to repeat when audio is unclear, and asks them to verify the ID if an order is not found. In my testing, listening one sentence at a time was the most stable and ignored background noise best.
-
-### 3. If you had one more week, what would you improve first?
-
-Reliability, because that decides whether a call feels broken. Right now a network error ends the call and the transcript is lost on reload. I would keep the call alive with a "Reconnecting…" message, save the transcript in the browser, add request timeouts, and add a timer so a single unclear word gets a polite "please repeat". After that, I would add a better speech service like Deepgram, then barge-in and Hinglish.
-
-### 4. What would change at 1,000 conversations a day?
-
-- **Capacity and cost:** move to a paid LLM plan with rate limits and cost tracking, and add authentication and rate limiting to the API, which is open to anyone with the link right now.
-- **Data:** replace the mock orders with a real order system, verify the customer's identity, and handle customer data privately.
-- **Quality:** log every call with its outcome, review failures, and run automated policy tests so a prompt change cannot break the return or cancellation rules.
-- **Speech:** use a dedicated speech service with monitoring instead of the browser's engine.
-- **Support flow:** add a way to hand off to a human, plus real actions like cancelling an order. Today Aria only explains the cancellation policy.
+## Future improvements
+- Reconnect after network errors and keep the transcript
+- Better speech service, interruption support and Hinglish
+- Authentication and rate limiting for the API
